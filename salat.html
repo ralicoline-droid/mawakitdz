@@ -1,0 +1,127 @@
+<!doctype html>
+
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>مواقيت الصلاة – الشراقة</title>
+  <style>
+    :root{--bg:#0b1220;--card:#111a2b;--text:#eef2ff;--muted:#aab3cf;--accent:#4f8cff;--ring:#335bc7}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:"Tajawal", system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";background:linear-gradient(180deg,#0b1220 0%,#10182b 100%);color:var(--text)}
+    .container{max-width:920px;margin:auto;padding:24px}
+    header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:18px}
+    .title{font-weight:800;font-size:clamp(22px,4vw,34px);letter-spacing:.3px}
+    .city{display:flex;gap:10px;align-items:center;color:var(--muted)}
+    .pill{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);padding:8px 12px;border-radius:999px}
+    .grid{display:grid;grid-template-columns:repeat(6,1fr);gap:14px}
+    @media (max-width:900px){.grid{grid-template-columns:repeat(3,1fr)}}
+    @media (max-width:520px){.grid{grid-template-columns:repeat(2,1fr)}}
+    .card{background:var(--card);border:1px solid rgba(255,255,255,.06);border-radius:18px;padding:16px;box-shadow:0 8px 25px rgba(0,0,0,.25)}
+    .name{font-size:15px;color:var(--muted);margin:0 0 8px}
+    .time{font-size:clamp(22px,4vw,30px);font-weight:700;margin:0}
+    .today{display:flex;gap:10px;align-items:center;color:var(--muted);margin-top:6px}
+    .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+    select,button{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:var(--text);padding:10px 12px;border-radius:12px;outline:none}
+    select:focus,button:focus{box-shadow:0 0 0 3px var(--ring)}
+    .banner{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:18px 0;padding:14px 16px;border-radius:16px;background:linear-gradient(135deg,rgba(79,140,255,.2),rgba(79,140,255,0) 70%);border:1px solid rgba(79,140,255,.35)}
+    .small{font-size:14px;color:var(--muted)}
+    footer{margin-top:28px;text-align:center;color:var(--muted);font-size:13px}
+    .dot{width:10px;height:10px;border-radius:50%;background:#0f0;box-shadow:0 0 10px #0f0}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <div class="title">مواقيت الصلاة – الشراقة</div>
+        <div class="today" id="today"><span class="dot"></span><span>جارٍ التحديث…</span></div>
+      </div>
+      <div class="row">
+        <div class="pill">📍 <b>الشراقة، الجزائر</b></div>
+        <select id="method">
+          <option value="3" selected>طريقة رابطة العالم الإسلامي (MWL)</option>
+          <option value="5">الهيئة المصرية للمساحة</option>
+          <option value="4">أم القرى – مكة</option>
+          <option value="2">جمعية إسلامية لأمريكا الشمالية (ISNA)</option>
+          <option value="1">جامعة كراتشي</option>
+        </select>
+        <button id="refresh">تحديث الآن ↻</button>
+      </div>
+    </header><div class="banner small">
+  <div>
+    <div><b>الإحداثيات:</b> 36.767°N, 2.967°E · <b>المنطقة الزمنية:</b> Africa/Algiers (UTC+1)</div>
+    <div id="hijri" class="small">التاريخ الهجري</div>
+  </div>
+  <div class="small">المصدر: Aladhan API</div>
+</div>
+
+<section class="grid" id="times">
+  <div class="card"><p class="name">الفجر</p><p class="time" id="Fajr">--:--</p></div>
+  <div class="card"><p class="name">الشروق</p><p class="time" id="Sunrise">--:--</p></div>
+  <div class="card"><p class="name">الظهر</p><p class="time" id="Dhuhr">--:--</p></div>
+  <div class="card"><p class="name">العصر</p><p class="time" id="Asr">--:--</p></div>
+  <div class="card"><p class="name">المغرب</p><p class="time" id="Maghrib">--:--</p></div>
+  <div class="card"><p class="name">العشاء</p><p class="time" id="Isha">--:--</p></div>
+</section>
+
+<footer>
+  صفحة مبسطة للعرض المحلي. يمكنك حفظها على جهازك والعمل بها مباشرة. 💙
+</footer>
+
+  </div>  <script>
+    // إعدادات ثابتة لمدينة الشراقة
+    const COORDS = { lat: 36.767, lng: 2.967 };
+    const TIMEZONE = 'Africa/Algiers';
+
+    const ids = ["Fajr","Sunrise","Dhuhr","Asr","Maghrib","Isha"];
+    const methodEl = document.getElementById('method');
+    const todayEl = document.getElementById('today');
+    const hijriEl = document.getElementById('hijri');
+
+    function fmtDateArabic(d){
+      const g = new Intl.DateTimeFormat('ar', { weekday:'long', year:'numeric', month:'long', day:'numeric'}).format(d);
+      const h = new Intl.DateTimeFormat('ar-SA-u-ca-islamic', { weekday:'long', year:'numeric', month:'long', day:'numeric'}).format(d);
+      return { g, h };
+    }
+
+    async function loadTimes(){
+      const method = methodEl.value;
+      const url = `https://api.aladhan.com/v1/timings?latitude=${COORDS.lat}&longitude=${COORDS.lng}&method=${method}&timezone=${encodeURIComponent(TIMEZONE)}`;
+      todayEl.innerHTML = '<span class="dot"></span><span>يتم الجلب من المصدر…</span>';
+      try{
+        const res = await fetch(url);
+        const json = await res.json();
+        if(json.code !== 200) throw new Error('فشل الجلب');
+        const t = json.data.timings;
+        ids.forEach(id=>{
+          const el = document.getElementById(id);
+          el.textContent = (t[id]||'--:--').replace(/^0(\d:)/,'$1');
+        });
+        const now = new Date();
+        const { g, h } = fmtDateArabic(now);
+        todayEl.innerHTML = `<span class="dot"></span><span>${g}</span>`;
+        hijriEl.textContent = `التاريخ الهجري: ${h}`;
+        scheduleMidnightRefresh();
+      }catch(err){
+        todayEl.innerHTML = 'تعذّر التحديث. تأكد من اتصال الإنترنت ثم حاول مجددًا.';
+        console.error(err);
+      }
+    }
+
+    function scheduleMidnightRefresh(){
+      // تحديث تلقائي بعد منتصف الليل
+      const now = new Date();
+      const next = new Date(now);
+      next.setHours(24,0,5,0); // بعد منتصف الليل بقليل
+      const ms = next - now;
+      setTimeout(loadTimes, ms);
+    }
+
+    document.getElementById('refresh').addEventListener('click', loadTimes);
+    methodEl.addEventListener('change', loadTimes);
+
+    // تشغيل أولي
+    loadTimes();
+  </script></body>
+</html>
